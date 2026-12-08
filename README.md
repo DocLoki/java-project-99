@@ -2,6 +2,8 @@
 
 [![hexlet-check](https://github.com/DocLoki/java-project-99/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/DocLoki/java-project-99/actions)
 
+[![Build](https://github.com/DocLoki/java-project-99/actions/workflows/build.yml/badge.svg)](https://github.com/DocLoki/java-project-99/actions/workflows/build.yml)
+
 На практике узнаете про проектирование баз данных, связи между сущностями, PaaS, ORM, мониторинг ошибок, Swagger, фреймворк Spring.
 
 Учебный проект Хекслета: https://ru.hexlet.io/programs/java
