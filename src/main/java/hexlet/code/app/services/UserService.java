@@ -66,6 +66,10 @@ public class UserService {
     userRepository.delete(findUser(id));
   }
 
+  public boolean isOwner(Long id, String email) {
+    return userRepository.findById(id).map(user -> user.getEmail().equals(email)).orElse(false);
+  }
+
   private User findUser(Long id) {
     return userRepository
         .findById(id)

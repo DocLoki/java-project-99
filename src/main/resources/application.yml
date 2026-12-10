@@ -5,3 +5,6 @@ spring:
     show-sql: true
     hibernate:
       ddl-auto: update
+
+jwt:
+  secret: ${JWT_SECRET:dev-only-secret-key-change-before-production-32chars}
