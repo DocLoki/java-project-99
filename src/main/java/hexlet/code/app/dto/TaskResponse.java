@@ -1,0 +1,13 @@
+package hexlet.code.app.dto;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import java.time.LocalDate;
+
+public record TaskResponse(
+    Long id,
+    Integer index,
+    LocalDate createdAt,
+    @JsonProperty("assignee_id") Long assigneeId,
+    String title,
+    String content,
+    String status) {}
