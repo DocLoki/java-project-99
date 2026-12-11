@@ -4,6 +4,7 @@ import hexlet.code.app.dto.TaskStatusRequest;
 import hexlet.code.app.dto.TaskStatusResponse;
 import hexlet.code.app.dto.TaskStatusUpdateRequest;
 import hexlet.code.app.models.TaskStatus;
+import hexlet.code.app.repositories.TaskRepository;
 import hexlet.code.app.repositories.TaskStatusRepository;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -14,9 +15,12 @@ import org.springframework.web.server.ResponseStatusException;
 public class TaskStatusService {
 
   private final TaskStatusRepository taskStatusRepository;
+  private final TaskRepository taskRepository;
 
-  public TaskStatusService(TaskStatusRepository taskStatusRepository) {
+  public TaskStatusService(
+      TaskStatusRepository taskStatusRepository, TaskRepository taskRepository) {
     this.taskStatusRepository = taskStatusRepository;
+    this.taskRepository = taskRepository;
   }
 
   public TaskStatusResponse create(TaskStatusRequest request) {
@@ -55,7 +59,14 @@ public class TaskStatusService {
   }
 
   public void delete(Long id) {
-    taskStatusRepository.delete(findTaskStatus(id));
+    TaskStatus taskStatus = findTaskStatus(id);
+
+    if (taskRepository.existsByTaskStatus(taskStatus)) {
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "Task status is used by tasks and cannot be deleted");
+    }
+
+    taskStatusRepository.delete(taskStatus);
   }
 
   private void checkUniqueName(String name, Long id) {

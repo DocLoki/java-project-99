@@ -5,6 +5,7 @@ import hexlet.code.app.dto.UserResponse;
 import hexlet.code.app.dto.UserUpdateRequest;
 import hexlet.code.app.mappers.UserMapper;
 import hexlet.code.app.models.User;
+import hexlet.code.app.repositories.TaskRepository;
 import hexlet.code.app.repositories.UserRepository;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -16,11 +17,16 @@ import org.springframework.web.server.ResponseStatusException;
 public class UserService {
 
   private final UserRepository userRepository;
+  private final TaskRepository taskRepository;
   private final UserMapper userMapper;
   private final PasswordEncoder passwordEncoder;
 
-  public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+  public UserService(
+      UserRepository userRepository,
+      TaskRepository taskRepository,
+      PasswordEncoder passwordEncoder) {
     this.userRepository = userRepository;
+    this.taskRepository = taskRepository;
     this.passwordEncoder = passwordEncoder;
     this.userMapper = new UserMapper();
   }
@@ -63,7 +69,14 @@ public class UserService {
   }
 
   public void delete(Long id) {
-    userRepository.delete(findUser(id));
+    User user = findUser(id);
+
+    if (taskRepository.existsByAssignee(user)) {
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "User is assigned to tasks and cannot be deleted");
+    }
+
+    userRepository.delete(user);
   }
 
   public boolean isOwner(Long id, String email) {
