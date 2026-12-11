@@ -50,7 +50,15 @@ public class SecurityConfig {
   public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
     http.csrf(csrf -> csrf.disable())
         .authorizeHttpRequests(auth ->
-            auth.requestMatchers("/", "/index.html", "/assets/**", "/welcome", "/api/login")
+            auth.requestMatchers(
+                    "/",
+                    "/index.html",
+                    "/assets/**",
+                    "/welcome",
+                    "/api/login",
+                    "/swagger-ui.html",
+                    "/swagger-ui/**",
+                    "/v3/api-docs/**")
                 .permitAll()
                 .anyRequest()
                 .authenticated())

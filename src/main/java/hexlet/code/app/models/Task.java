@@ -7,10 +7,14 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "tasks")
@@ -36,6 +40,13 @@ public class Task {
   @JoinColumn(name = "assignee_id")
   private User assignee;
 
+  @ManyToMany
+  @JoinTable(
+      name = "task_labels",
+      joinColumns = @JoinColumn(name = "task_id"),
+      inverseJoinColumns = @JoinColumn(name = "label_id"))
+  private Set<Label> labels = new HashSet<>();
+
   @Column(nullable = false, updatable = false)
   private LocalDate createdAt;
 
@@ -48,10 +59,6 @@ public class Task {
 
   public Long getId() {
     return id;
-  }
-
-  public void setId(Long id) {
-    this.id = id;
   }
 
   public String getName() {
@@ -92,6 +99,14 @@ public class Task {
 
   public void setAssignee(User assignee) {
     this.assignee = assignee;
+  }
+
+  public Set<Label> getLabels() {
+    return labels;
+  }
+
+  public void setLabels(Set<Label> labels) {
+    this.labels = labels;
   }
 
   public LocalDate getCreatedAt() {

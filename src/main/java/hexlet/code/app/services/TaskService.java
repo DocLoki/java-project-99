@@ -1,14 +1,18 @@
 package hexlet.code.app.services;
 
+import hexlet.code.app.dto.LabelResponse;
 import hexlet.code.app.dto.TaskRequest;
 import hexlet.code.app.dto.TaskResponse;
 import hexlet.code.app.dto.TaskUpdateRequest;
+import hexlet.code.app.models.Label;
 import hexlet.code.app.models.Task;
 import hexlet.code.app.models.TaskStatus;
 import hexlet.code.app.models.User;
+import hexlet.code.app.repositories.LabelRepository;
 import hexlet.code.app.repositories.TaskRepository;
 import hexlet.code.app.repositories.TaskStatusRepository;
 import hexlet.code.app.repositories.UserRepository;
+import java.util.HashSet;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -21,14 +25,17 @@ public class TaskService {
   private final TaskRepository taskRepository;
   private final TaskStatusRepository taskStatusRepository;
   private final UserRepository userRepository;
+  private final LabelRepository labelRepository;
 
   public TaskService(
       TaskRepository taskRepository,
       TaskStatusRepository taskStatusRepository,
-      UserRepository userRepository) {
+      UserRepository userRepository,
+      LabelRepository labelRepository) {
     this.taskRepository = taskRepository;
     this.taskStatusRepository = taskStatusRepository;
     this.userRepository = userRepository;
+    this.labelRepository = labelRepository;
   }
 
   @Transactional
@@ -42,6 +49,10 @@ public class TaskService {
 
     if (request.assigneeId() != null) {
       task.setAssignee(findUser(request.assigneeId()));
+    }
+
+    if (request.labels() != null) {
+      task.setLabels(new HashSet<>(findLabels(request.labels())));
     }
 
     return toResponse(taskRepository.save(task));
@@ -81,6 +92,10 @@ public class TaskService {
       task.setAssignee(findUser(request.assigneeId()));
     }
 
+    if (request.labels() != null) {
+      task.setLabels(new HashSet<>(findLabels(request.labels())));
+    }
+
     return toResponse(taskRepository.save(task));
   }
 
@@ -108,8 +123,23 @@ public class TaskService {
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
   }
 
+  private List<Label> findLabels(List<Long> ids) {
+    return ids.stream()
+        .map(id ->
+            labelRepository
+                .findById(id)
+                .orElseThrow(
+                    () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Label not found")))
+        .toList();
+  }
+
   private TaskResponse toResponse(Task task) {
     Long assigneeId = task.getAssignee() == null ? null : task.getAssignee().getId();
+
+    List<LabelResponse> labels =
+        task.getLabels().stream()
+            .map(label -> new LabelResponse(label.getId(), label.getName(), label.getCreatedAt()))
+            .toList();
 
     return new TaskResponse(
         task.getId(),
@@ -118,6 +148,7 @@ public class TaskService {
         assigneeId,
         task.getName(),
         task.getDescription(),
-        task.getTaskStatus().getSlug());
+        task.getTaskStatus().getSlug(),
+        labels);
   }
 }
