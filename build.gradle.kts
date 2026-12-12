@@ -50,6 +50,7 @@ spotless {
 }
 sentry {
 	includeSourceContext.set(true)
+	autoUploadSourceContext.set(!System.getenv("SENTRY_AUTH_TOKEN").isNullOrBlank())
 	org.set("artemco")
 	projectName.set("java-project-99")
 	authToken.set(System.getenv("SENTRY_AUTH_TOKEN"))
