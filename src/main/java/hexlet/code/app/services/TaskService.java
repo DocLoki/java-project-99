@@ -64,8 +64,10 @@ public class TaskService {
   }
 
   @Transactional(readOnly = true)
-  public List<TaskResponse> getAll() {
-    return taskRepository.findAll().stream().map(this::toResponse).toList();
+  public List<TaskResponse> getAll(String titleCont, Long assigneeId, String status, Long labelId) {
+    return taskRepository.findByFilters(titleCont, assigneeId, status, labelId).stream()
+        .map(this::toResponse)
+        .toList();
   }
 
   @Transactional

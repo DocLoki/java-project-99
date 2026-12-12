@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import hexlet.code.app.services.JwtService;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -95,6 +96,139 @@ class TasksControllerTest {
     mockMvc
         .perform(get("/api/tasks/{id}", id).header("Authorization", "Bearer " + token))
         .andExpect(status().isNotFound());
+  }
+
+  @Test
+  void filteringTasksByAllParameters() throws Exception {
+    String token = jwtService.generateToken("test@example.com");
+    String marker = UUID.randomUUID().toString();
+
+    Number firstUserId = createUser(token);
+    Number secondUserId = createUser(token);
+    Number firstLabelId = createLabel(token, "feature-" + marker);
+    Number secondLabelId = createLabel(token, "bug-" + marker);
+
+    Number firstTaskId =
+        createTask(token, "Create report " + marker, "draft", firstUserId, firstLabelId);
+
+    Number secondTaskId =
+        createTask(token, "Fix report " + marker, "to_be_fixed", secondUserId, secondLabelId);
+
+    mockMvc
+        .perform(
+            get("/api/tasks")
+                .header("Authorization", "Bearer " + token)
+                .param("titleCont", "Create report " + marker))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[?(@.id == " + firstTaskId + ")]").exists())
+        .andExpect(jsonPath("$[?(@.id == " + secondTaskId + ")]").doesNotExist());
+
+    mockMvc
+        .perform(
+            get("/api/tasks")
+                .header("Authorization", "Bearer " + token)
+                .param("assigneeId", firstUserId.toString()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[?(@.id == " + firstTaskId + ")]").exists())
+        .andExpect(jsonPath("$[?(@.id == " + secondTaskId + ")]").doesNotExist());
+
+    mockMvc
+        .perform(
+            get("/api/tasks")
+                .header("Authorization", "Bearer " + token)
+                .param("status", "to_be_fixed"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[?(@.id == " + secondTaskId + ")]").exists())
+        .andExpect(jsonPath("$[?(@.id == " + firstTaskId + ")]").doesNotExist());
+
+    mockMvc
+        .perform(
+            get("/api/tasks")
+                .header("Authorization", "Bearer " + token)
+                .param("labelId", firstLabelId.toString()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[?(@.id == " + firstTaskId + ")]").exists())
+        .andExpect(jsonPath("$[?(@.id == " + secondTaskId + ")]").doesNotExist());
+
+    mockMvc
+        .perform(
+            get("/api/tasks")
+                .header("Authorization", "Bearer " + token)
+                .param("titleCont", "Create report " + marker)
+                .param("assigneeId", firstUserId.toString())
+                .param("status", "draft")
+                .param("labelId", firstLabelId.toString()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[?(@.id == " + firstTaskId + ")]").exists())
+        .andExpect(jsonPath("$[?(@.id == " + secondTaskId + ")]").doesNotExist());
+  }
+
+  private Number createUser(String token) throws Exception {
+    String email = "filter-" + UUID.randomUUID() + "@example.com";
+
+    MvcResult result =
+        mockMvc
+            .perform(
+                post("/api/users")
+                    .header("Authorization", "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        """
+                        {
+                            "email": "%s",
+                            "password": "password"
+                        }
+                        """
+                            .formatted(email)))
+            .andExpect(status().isCreated())
+            .andReturn();
+
+    return JsonPath.read(result.getResponse().getContentAsString(), "$.id");
+  }
+
+  private Number createLabel(String token, String name) throws Exception {
+    MvcResult result =
+        mockMvc
+            .perform(
+                post("/api/labels")
+                    .header("Authorization", "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        """
+                        {
+                            "name": "%s"
+                        }
+                        """
+                            .formatted(name)))
+            .andExpect(status().isCreated())
+            .andReturn();
+
+    return JsonPath.read(result.getResponse().getContentAsString(), "$.id");
+  }
+
+  private Number createTask(
+      String token, String title, String status, Number assigneeId, Number labelId)
+      throws Exception {
+    MvcResult result =
+        mockMvc
+            .perform(
+                post("/api/tasks")
+                    .header("Authorization", "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        """
+                        {
+                            "title": "%s",
+                            "status": "%s",
+                            "assignee_id": %d,
+                            "labels": [%d]
+                        }
+                        """
+                            .formatted(title, status, assigneeId.longValue(), labelId.longValue())))
+            .andExpect(status().isCreated())
+            .andReturn();
+
+    return JsonPath.read(result.getResponse().getContentAsString(), "$.id");
   }
 
   @Test

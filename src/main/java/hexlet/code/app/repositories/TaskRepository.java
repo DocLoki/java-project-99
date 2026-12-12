@@ -4,7 +4,10 @@ import hexlet.code.app.models.Label;
 import hexlet.code.app.models.Task;
 import hexlet.code.app.models.TaskStatus;
 import hexlet.code.app.models.User;
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface TaskRepository extends JpaRepository<Task, Long> {
 
@@ -13,4 +16,21 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
   boolean existsByTaskStatus(TaskStatus taskStatus);
 
   boolean existsByLabelsContaining(Label label);
+
+  @Query(
+      """
+      SELECT DISTINCT t FROM Task t
+      LEFT JOIN t.assignee a
+      LEFT JOIN t.taskStatus s
+      LEFT JOIN t.labels l
+      WHERE (:titleCont IS NULL OR LOWER(t.name) LIKE LOWER(CONCAT('%', :titleCont, '%')))
+        AND (:assigneeId IS NULL OR a.id = :assigneeId)
+        AND (:status IS NULL OR s.slug = :status)
+        AND (:labelId IS NULL OR l.id = :labelId)
+      """)
+  List<Task> findByFilters(
+      @Param("titleCont") String titleCont,
+      @Param("assigneeId") Long assigneeId,
+      @Param("status") String status,
+      @Param("labelId") Long labelId);
 }
