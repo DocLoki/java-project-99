@@ -55,6 +55,7 @@ public class SecurityConfig {
                     "/index.html",
                     "/assets/**",
                     "/welcome",
+                    "/sentry-test",
                     "/api/login",
                     "/swagger-ui.html",
                     "/swagger-ui/**",
