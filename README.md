@@ -11,22 +11,134 @@
 
 ## Стек
 
-- Java
+-Java 21
+
+-Spring Boot
+
+-Spring Data JPA
+
+-Spring Security
+
+-JWT
+
+-PostgreSQL
+
+-H2
+
+-React Admin
+
+-Swagger / OpenAPI
+
+-Sentry
+
+-Gradle
+
 
 ## Установка
 
-<!-- Опишите установку: клонирование, зависимости, переменные окружения -->
+### Требования
 
+-Java 21
+
+-Git
+
+### Клонирование репозитория
 ```bash
 git clone https://github.com/DocLoki/java-project-99.git
 cd java-project-99
 ```
 
+### Сборка и проверка проекта
+
+Linux / macOS:
+```bash
+./gradlew clean check
+```
+
+Windows PowerShell:
+```bash
+.\gradlew.bat clean check
+```
+
+### Запуск приложения
+
+Linux / macOS:
+```bash
+./gradlew bootRun
+```
+
+Windows PowerShell:
+```bash
+.\gradlew.bat bootRun
+```
+
+Локально приложение использует профиль dev и базу данных H2.
+
+## Переменные окружения
+
+Для production необходимо настроить следующие переменные окружения:
+
+-SPRING_PROFILES_ACTIVE — профиль приложения (prod).
+
+-DATABASE_URL — JDBC URL базы данных PostgreSQL.
+
+-DATABASE_USERNAME — имя пользователя базы данных.
+
+-DATABASE_PASSWORD — пароль базы данных.
+
+-JWT_SECRET — секретный ключ для подписи JWT.
+
+-SENTRY_DSN — DSN проекта Sentry.
+
+-SENTRY_AUTH_TOKEN — токен Sentry для загрузки исходного кода и контекста ошибок при сборке.
+
+Секретные значения не хранятся в репозитории. Их необходимо задавать через переменные окружения.
+
 ## Использование
+
+### Веб-приложение
+
+После локального запуска приложение доступно по адресу:
+
+http://localhost:8080/
+
+### API и документация
+
+Интерактивная документация Swagger UI:
+
+http://localhost:8080/swagger-ui.html
+
+### Основные API-ресурсы:
+
+/api/login — аутентификация и получение JWT.
+
+/api/users — управление пользователями.
+
+/api/task_statuses — управление статусами задач.
+
+/api/tasks — управление задачами.
+
+/api/labels — управление метками.
+
+Для доступа к защищённым API-методам необходимо передавать JWT в заголовке Authorization: Bearer <token>.
 
 ### Деплой
 
-Приложение доступно: https://java-project-99-s3pd.onrender.com/welcome
+Приложение доступно на платформе Render:
+
+https://java-project-99-s3pd.onrender.com/
+
+Проверка доступности приложения:
+
+https://java-project-99-s3pd.onrender.com/welcome
+
+Swagger UI:
+
+https://java-project-99-s3pd.onrender.com/swagger-ui.html
+
+В production используется PostgreSQL. Для мониторинга ошибок подключён Sentry.
+
+
 
 ---
 
