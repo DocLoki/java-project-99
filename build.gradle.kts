@@ -55,3 +55,8 @@ sentry {
 	projectName.set("java-project-99")
 	authToken.set(System.getenv("SENTRY_AUTH_TOKEN"))
 }
+tasks.named("sentryUploadSourceBundleJava") {
+	onlyIf {
+		!System.getenv("SENTRY_AUTH_TOKEN").isNullOrBlank()
+	}
+}
