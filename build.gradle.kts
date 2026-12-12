@@ -3,6 +3,7 @@ plugins {
 	id("org.springframework.boot") version "4.2.0"
 	id("io.spring.dependency-management") version "1.1.7"
 	id("com.diffplug.spotless") version "8.12.0"
+	id("io.sentry.jvm.gradle") version "6.29.0"
 }
 
 group = "hexlet.code"
@@ -46,4 +47,10 @@ spotless {
 	java {
 		googleJavaFormat()
 	}
+}
+sentry {
+	includeSourceContext.set(true)
+	org.set("artemco")
+	projectName.set("java-project-99")
+	authToken.set(System.getenv("SENTRY_AUTH_TOKEN"))
 }
