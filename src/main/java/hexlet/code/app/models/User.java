@@ -1,5 +1,6 @@
 package hexlet.code.app.models;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -8,6 +9,7 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Entity
 @Table(name = "users")
@@ -19,7 +21,10 @@ public class User {
 
   private String firstName;
   private String lastName;
+
+  @Column(nullable = false, unique = true)
   private String email;
+
   private String password;
   private LocalDateTime createdAt;
   private LocalDateTime updatedAt;
@@ -80,5 +85,21 @@ public class User {
 
   public LocalDateTime getUpdatedAt() {
     return updatedAt;
+  }
+
+  @Override
+  public boolean equals(Object object) {
+    if (this == object) {
+      return true;
+    }
+    if (!(object instanceof User user)) {
+      return false;
+    }
+    return id != null && Objects.equals(id, user.getId());
+  }
+
+  @Override
+  public int hashCode() {
+    return User.class.hashCode();
   }
 }

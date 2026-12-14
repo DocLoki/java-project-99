@@ -160,25 +160,7 @@ class UsersControllerTest {
     String ownerEmail = "owner-" + UUID.randomUUID() + "@example.com";
     String ownerToken = jwtService.generateToken(ownerEmail);
 
-    MvcResult result =
-        mockMvc
-            .perform(
-                post("/api/users")
-                    .header("Authorization", "Bearer " + ownerToken)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(
-                        """
-                        {
-                            "email": "%s",
-                            "firstName": "Owner",
-                            "password": "password123"
-                        }
-                        """
-                            .formatted(ownerEmail)))
-            .andExpect(status().is2xxSuccessful())
-            .andReturn();
-
-    Number id = JsonPath.read(result.getResponse().getContentAsString(), "$.id");
+    Number id = new TestDataFactory(mockMvc).createUser(ownerEmail, ownerToken);
 
     String anotherUserToken = jwtService.generateToken("another-user@example.com");
 

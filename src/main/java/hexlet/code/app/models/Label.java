@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
+import java.util.Objects;
 
 @Entity
 @Table(name = "labels")
@@ -44,5 +45,21 @@ public class Label {
 
   public LocalDate getCreatedAt() {
     return createdAt;
+  }
+
+  @Override
+  public boolean equals(Object object) {
+    if (this == object) {
+      return true;
+    }
+    if (!(object instanceof Label label)) {
+      return false;
+    }
+    return id != null && Objects.equals(id, label.getId());
+  }
+
+  @Override
+  public int hashCode() {
+    return Label.class.hashCode();
   }
 }

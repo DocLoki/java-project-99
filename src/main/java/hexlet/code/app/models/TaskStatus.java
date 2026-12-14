@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
+import java.util.Objects;
 
 @Entity
 @Table(name = "task_statuses")
@@ -59,5 +60,21 @@ public class TaskStatus {
 
   public LocalDate getCreatedAt() {
     return createdAt;
+  }
+
+  @Override
+  public boolean equals(Object object) {
+    if (this == object) {
+      return true;
+    }
+    if (!(object instanceof TaskStatus taskStatus)) {
+      return false;
+    }
+    return id != null && Objects.equals(id, taskStatus.getId());
+  }
+
+  @Override
+  public int hashCode() {
+    return TaskStatus.class.hashCode();
   }
 }

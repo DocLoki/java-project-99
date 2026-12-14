@@ -1,12 +1,11 @@
 package hexlet.code.app.services;
 
 import hexlet.code.app.dto.LoginRequest;
+import hexlet.code.app.exceptions.UnauthorizedException;
 import hexlet.code.app.models.User;
 import hexlet.code.app.repositories.UserRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AuthService {
@@ -26,11 +25,10 @@ public class AuthService {
     User user =
         userRepository
             .findByEmail(request.username())
-            .orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password"));
+            .orElseThrow(() -> new UnauthorizedException("Invalid email or password"));
 
     if (!passwordEncoder.matches(request.password(), user.getPassword())) {
-      throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
+      throw new UnauthorizedException("Invalid email or password");
     }
 
     return jwtService.generateToken(user.getEmail());

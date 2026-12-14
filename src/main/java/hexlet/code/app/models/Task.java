@@ -14,6 +14,7 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
 @Entity
@@ -111,5 +112,21 @@ public class Task {
 
   public LocalDate getCreatedAt() {
     return createdAt;
+  }
+
+  @Override
+  public boolean equals(Object object) {
+    if (this == object) {
+      return true;
+    }
+    if (!(object instanceof Task task)) {
+      return false;
+    }
+    return id != null && Objects.equals(id, task.getId());
+  }
+
+  @Override
+  public int hashCode() {
+    return Task.class.hashCode();
   }
 }

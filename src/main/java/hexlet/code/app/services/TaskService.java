@@ -1,9 +1,10 @@
 package hexlet.code.app.services;
 
-import hexlet.code.app.dto.LabelResponse;
 import hexlet.code.app.dto.TaskRequest;
 import hexlet.code.app.dto.TaskResponse;
 import hexlet.code.app.dto.TaskUpdateRequest;
+import hexlet.code.app.exceptions.ResourceNotFoundException;
+import hexlet.code.app.mappers.TaskMapper;
 import hexlet.code.app.models.Label;
 import hexlet.code.app.models.Task;
 import hexlet.code.app.models.TaskStatus;
@@ -14,10 +15,8 @@ import hexlet.code.app.repositories.TaskStatusRepository;
 import hexlet.code.app.repositories.UserRepository;
 import java.util.HashSet;
 import java.util.List;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class TaskService {
@@ -26,6 +25,7 @@ public class TaskService {
   private final TaskStatusRepository taskStatusRepository;
   private final UserRepository userRepository;
   private final LabelRepository labelRepository;
+  private final TaskMapper taskMapper;
 
   public TaskService(
       TaskRepository taskRepository,
@@ -36,6 +36,7 @@ public class TaskService {
     this.taskStatusRepository = taskStatusRepository;
     this.userRepository = userRepository;
     this.labelRepository = labelRepository;
+    this.taskMapper = new TaskMapper();
   }
 
   @Transactional
@@ -55,18 +56,18 @@ public class TaskService {
       task.setLabels(new HashSet<>(findLabels(request.labels())));
     }
 
-    return toResponse(taskRepository.save(task));
+    return taskMapper.toResponse(taskRepository.save(task));
   }
 
   @Transactional(readOnly = true)
   public TaskResponse getById(Long id) {
-    return toResponse(findTask(id));
+    return taskMapper.toResponse(findTask(id));
   }
 
   @Transactional(readOnly = true)
   public List<TaskResponse> getAll(String titleCont, Long assigneeId, String status, Long labelId) {
     return taskRepository.findByFilters(titleCont, assigneeId, status, labelId).stream()
-        .map(this::toResponse)
+        .map(taskMapper::toResponse)
         .toList();
   }
 
@@ -98,7 +99,7 @@ public class TaskService {
       task.setLabels(new HashSet<>(findLabels(request.labels())));
     }
 
-    return toResponse(taskRepository.save(task));
+    return taskMapper.toResponse(taskRepository.save(task));
   }
 
   @Transactional
@@ -109,20 +110,19 @@ public class TaskService {
   private Task findTask(Long id) {
     return taskRepository
         .findById(id)
-        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Task not found"));
+        .orElseThrow(() -> new ResourceNotFoundException("Task not found"));
   }
 
   private TaskStatus findStatusBySlug(String slug) {
     return taskStatusRepository
         .findBySlug(slug)
-        .orElseThrow(
-            () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Task status not found"));
+        .orElseThrow(() -> new ResourceNotFoundException("Task status not found"));
   }
 
   private User findUser(Long id) {
     return userRepository
         .findById(id)
-        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        .orElseThrow(() -> new ResourceNotFoundException("User not found"));
   }
 
   private List<Label> findLabels(List<Long> ids) {
@@ -130,27 +130,7 @@ public class TaskService {
         .map(id ->
             labelRepository
                 .findById(id)
-                .orElseThrow(
-                    () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Label not found")))
+                .orElseThrow(() -> new ResourceNotFoundException("Label not found")))
         .toList();
-  }
-
-  private TaskResponse toResponse(Task task) {
-    Long assigneeId = task.getAssignee() == null ? null : task.getAssignee().getId();
-
-    List<LabelResponse> labels =
-        task.getLabels().stream()
-            .map(label -> new LabelResponse(label.getId(), label.getName(), label.getCreatedAt()))
-            .toList();
-
-    return new TaskResponse(
-        task.getId(),
-        task.getIndex(),
-        task.getCreatedAt(),
-        assigneeId,
-        task.getName(),
-        task.getDescription(),
-        task.getTaskStatus().getSlug(),
-        labels);
   }
 }
