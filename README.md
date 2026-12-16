@@ -4,7 +4,7 @@
 
 [![Build](https://github.com/DocLoki/java-project-99/actions/workflows/build.yml/badge.svg)](https://github.com/DocLoki/java-project-99/actions/workflows/build.yml)
 
-На практике узнаете про проектирование баз данных, связи между сущностями, PaaS, ORM, мониторинг ошибок, Swagger, фреймворк Spring.
+Менеджер задач — веб-приложение для управления задачами. Пользователи могут создавать и редактировать задачи, назначать исполнителей, выбирать статусы и метки. Приложение предоставляет REST API с JWT-аутентификацией и документацией Swagger/OpenAPI.
 
 Учебный проект Хекслета: https://ru.hexlet.io/programs/java
 Как это должно работать: https://files.hexlet.app/a/xg6yxv

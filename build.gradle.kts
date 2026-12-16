@@ -1,5 +1,6 @@
 plugins {
 	java
+	jacoco
 	id("org.springframework.boot") version "4.2.0"
 	id("io.spring.dependency-management") version "1.1.7"
 	id("com.diffplug.spotless") version "8.12.0"
@@ -35,7 +36,7 @@ dependencies {
 	implementation("org.springframework.security:spring-security-crypto")
 	implementation("org.springframework.boot:spring-boot-starter-security")
 	implementation("org.springframework.boot:spring-boot-starter-oauth2-resource-server")
-
+	implementation("io.sentry:sentry-spring-boot-4-starter:8.68.0")
 	implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1")
 }
 
@@ -48,6 +49,7 @@ spotless {
 		googleJavaFormat()
 	}
 }
+
 sentry {
 	includeSourceContext.set(true)
 	autoUploadSourceContext.set(!System.getenv("SENTRY_AUTH_TOKEN").isNullOrBlank())
@@ -55,8 +57,59 @@ sentry {
 	projectName.set("java-project-99")
 	authToken.set(System.getenv("SENTRY_AUTH_TOKEN"))
 }
+
 tasks.named("sentryUploadSourceBundleJava") {
 	onlyIf {
 		!System.getenv("SENTRY_AUTH_TOKEN").isNullOrBlank()
 	}
+}
+
+tasks.test {
+	finalizedBy(tasks.jacocoTestReport)
+}
+
+tasks.jacocoTestReport {
+	reports {
+		xml.required = true
+		html.required = true
+	}
+
+	classDirectories.setFrom(
+		files(
+			classDirectories.files.map {
+				fileTree(it) {
+					exclude("**/AppApplication.class")
+				}
+			}
+		)
+	)
+}
+
+tasks.jacocoTestCoverageVerification {
+	dependsOn(tasks.test)
+
+	violationRules {
+		rule {
+			limit {
+				counter = "INSTRUCTION"
+				value = "COVEREDRATIO"
+				minimum = "0.80".toBigDecimal()
+			}
+		}
+	}
+
+	classDirectories.setFrom(
+		files(
+			classDirectories.files.map {
+				fileTree(it) {
+					exclude("**/AppApplication.class")
+				}
+			}
+		)
+	)
+}
+
+tasks.check {
+	dependsOn(tasks.jacocoTestCoverageVerification)
+	dependsOn(tasks.spotlessCheck)
 }

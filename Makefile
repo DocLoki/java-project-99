@@ -1,4 +1,4 @@
-.PHONY: setup start setup-windows lint lint-windows
+.PHONY: setup start setup-windows build build-windows test test-windows lint lint-windows
 
 setup:
 	./gradlew build
@@ -8,6 +8,18 @@ start:
 
 setup-windows:
 	.\gradlew.bat build
+
+build:
+	./gradlew build
+
+build-windows:
+	.\gradlew.bat build
+
+test:
+	./gradlew test
+
+test-windows:
+	.\gradlew.bat test
 
 lint:
 	./gradlew spotlessCheck
