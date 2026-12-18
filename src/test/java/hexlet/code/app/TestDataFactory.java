@@ -4,16 +4,20 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import hexlet.code.app.dto.LabelRequest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import tools.jackson.databind.ObjectMapper;
 
 public class TestDataFactory {
 
   private final MockMvc mockMvc;
+  private final ObjectMapper objectMapper;
 
   public TestDataFactory(MockMvc mockMvc) {
     this.mockMvc = mockMvc;
+    this.objectMapper = new ObjectMapper();
   }
 
   public Number createUser(String email, String token) throws Exception {
@@ -38,19 +42,15 @@ public class TestDataFactory {
   }
 
   public Number createLabel(String token, String name) throws Exception {
+    LabelRequest request = new LabelRequest(name);
+
     MvcResult result =
         mockMvc
             .perform(
                 post("/api/labels")
                     .header("Authorization", "Bearer " + token)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content(
-                        """
-                        {
-                            "name": "%s"
-                        }
-                        """
-                            .formatted(name)))
+                    .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isCreated())
             .andReturn();
 
