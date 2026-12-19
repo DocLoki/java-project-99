@@ -11,7 +11,7 @@ import com.jayway.jsonpath.JsonPath;
 import hexlet.code.app.dto.LabelRequest;
 import hexlet.code.app.dto.LabelUpdateRequest;
 import hexlet.code.app.services.JwtService;
-import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -31,15 +31,20 @@ class LabelsControllerTest {
 
   @Autowired private ObjectMapper objectMapper;
 
+  private String token;
+
+  private TestDataFactory factory;
+
+  @BeforeEach
+  void setUp() {
+    token = jwtService.generateToken("test@example.com");
+    factory = new TestDataFactory(mockMvc, objectMapper);
+  }
+
   @Test
   void labelCrudLifecycle() throws Exception {
-    String token = jwtService.generateToken("test@example.com");
-    String labelName = "Test label " + UUID.randomUUID();
-    String updatedLabelName = "Updated label " + UUID.randomUUID();
-
-    LabelRequest createRequest = new LabelRequest(labelName);
-
-    String requestBody = objectMapper.writeValueAsString(createRequest);
+    LabelRequest createRequest = ModelGenerator.labelRequest();
+    String labelName = createRequest.name();
 
     MvcResult result =
         mockMvc
@@ -47,7 +52,7 @@ class LabelsControllerTest {
                 post("/api/labels")
                     .header("Authorization", "Bearer " + token)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content(requestBody))
+                    .content(objectMapper.writeValueAsString(createRequest)))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.id").exists())
             .andExpect(jsonPath("$.name").value(labelName))
@@ -66,18 +71,16 @@ class LabelsControllerTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[?(@.name == '%s')]".formatted(labelName)).exists());
 
-    LabelUpdateRequest updateRequest = new LabelUpdateRequest(updatedLabelName);
-
-    String updateBody = objectMapper.writeValueAsString(updateRequest);
+    LabelUpdateRequest updateRequest = ModelGenerator.labelUpdateRequest();
 
     mockMvc
         .perform(
             put("/api/labels/{id}", id)
                 .header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(updateBody))
+                .content(objectMapper.writeValueAsString(updateRequest)))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.name").value(updatedLabelName));
+        .andExpect(jsonPath("$.name").value(updateRequest.name()));
 
     mockMvc
         .perform(delete("/api/labels/{id}", id).header("Authorization", "Bearer " + token))
@@ -90,42 +93,29 @@ class LabelsControllerTest {
 
   @Test
   void creatingLabelWithDuplicateNameReturnsConflict() throws Exception {
-    String token = jwtService.generateToken("test@example.com");
-    String labelName = "Duplicate label " + UUID.randomUUID();
+    LabelRequest request = ModelGenerator.labelRequest();
 
-    LabelRequest request = new LabelRequest(labelName);
-    String requestBody = objectMapper.writeValueAsString(request);
+    factory.createLabel(request, token);
 
     mockMvc
         .perform(
             post("/api/labels")
                 .header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(requestBody))
-        .andExpect(status().isCreated());
-
-    mockMvc
-        .perform(
-            post("/api/labels")
-                .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(requestBody))
+                .content(objectMapper.writeValueAsString(request)))
         .andExpect(status().isConflict());
   }
 
   @Test
   void creatingLabelWithShortNameReturnsBadRequest() throws Exception {
-    String token = jwtService.generateToken("test@example.com");
-
-    LabelRequest request = new LabelRequest("ab");
-    String requestBody = objectMapper.writeValueAsString(request);
+    LabelRequest request = ModelGenerator.labelRequest("ab");
 
     mockMvc
         .perform(
             post("/api/labels")
                 .header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(requestBody))
+                .content(objectMapper.writeValueAsString(request)))
         .andExpect(status().isBadRequest());
   }
 
@@ -136,11 +126,13 @@ class LabelsControllerTest {
 
   @Test
   void creatingLabelWithoutTokenReturnsUnauthorized() throws Exception {
-    LabelRequest request = new LabelRequest("Test label " + UUID.randomUUID());
-    String requestBody = objectMapper.writeValueAsString(request);
+    LabelRequest request = ModelGenerator.labelRequest();
 
     mockMvc
-        .perform(post("/api/labels").contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        .perform(
+            post("/api/labels")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
         .andExpect(status().isUnauthorized());
   }
 }

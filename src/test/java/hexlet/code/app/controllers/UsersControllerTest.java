@@ -11,8 +11,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import hexlet.code.app.dto.UserRequest;
+import hexlet.code.app.dto.UserUpdateRequest;
 import hexlet.code.app.services.JwtService;
-import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -20,6 +22,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -29,29 +32,33 @@ class UsersControllerTest {
 
   @Autowired private JwtService jwtService;
 
+  @Autowired private ObjectMapper objectMapper;
+
+  private String token;
+
+  private TestDataFactory factory;
+
+  @BeforeEach
+  void setUp() {
+    token = jwtService.generateToken("test@example.com");
+    factory = new TestDataFactory(mockMvc, objectMapper);
+  }
+
   @Test
   void userCrudLifecycle() throws Exception {
-    String email = "user-" + UUID.randomUUID() + "@example.com";
+    String email = ModelGenerator.email();
     String password = "some-password";
-    String token = jwtService.generateToken(email);
+    String userToken = jwtService.generateToken(email);
 
-    // Create user
+    UserRequest request = ModelGenerator.userRequest("Jack", "Jones", email, password);
+
     MvcResult result =
         mockMvc
             .perform(
                 post("/api/users")
-                    .header("Authorization", "Bearer " + token)
+                    .header("Authorization", "Bearer " + userToken)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content(
-                        """
-                        {
-                            "email": "%s",
-                            "firstName": "Jack",
-                            "lastName": "Jones",
-                            "password": "%s"
-                        }
-                        """
-                            .formatted(email, password)))
+                    .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().is2xxSuccessful())
             .andExpect(jsonPath("$.id").exists())
             .andExpect(jsonPath("$.email").value(email))
@@ -63,42 +70,34 @@ class UsersControllerTest {
 
     Number id = JsonPath.read(result.getResponse().getContentAsString(), "$.id");
 
-    // Get user by ID
     mockMvc
-        .perform(get("/api/users/{id}", id.longValue()).header("Authorization", "Bearer " + token))
+        .perform(
+            get("/api/users/{id}", id.longValue()).header("Authorization", "Bearer " + userToken))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.email").value(email))
         .andExpect(jsonPath("$.password").doesNotExist());
 
-    // Get all users
     mockMvc
-        .perform(get("/api/users").header("Authorization", "Bearer " + token))
+        .perform(get("/api/users").header("Authorization", "Bearer " + userToken))
         .andExpect(status().isOk())
         .andExpect(content().string(containsString(email)))
         .andExpect(content().string(not(containsString(password))));
 
-    // Partially update user
     String updatedEmail = "updated-" + email;
+    UserUpdateRequest updateRequest = ModelGenerator.userUpdateRequest(updatedEmail);
 
     mockMvc
         .perform(
             put("/api/users/{id}", id.longValue())
-                .header("Authorization", "Bearer " + token)
+                .header("Authorization", "Bearer " + userToken)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    """
-                    {
-                        "email": "%s"
-                    }
-                    """
-                        .formatted(updatedEmail)))
+                .content(objectMapper.writeValueAsString(updateRequest)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.email").value(updatedEmail))
         .andExpect(jsonPath("$.firstName").value("Jack"))
         .andExpect(jsonPath("$.lastName").value("Jones"))
         .andExpect(jsonPath("$.password").doesNotExist());
 
-    // Delete user
     String updatedToken = jwtService.generateToken(updatedEmail);
 
     mockMvc
@@ -107,7 +106,6 @@ class UsersControllerTest {
                 .header("Authorization", "Bearer " + updatedToken))
         .andExpect(status().is2xxSuccessful());
 
-    // Verify deletion
     mockMvc
         .perform(
             get("/api/users/{id}", id.longValue())
@@ -117,36 +115,26 @@ class UsersControllerTest {
 
   @Test
   void invalidUserDataReturnsBadRequest() throws Exception {
-    String token = jwtService.generateToken("test@example.com");
+    UserRequest invalidEmailRequest =
+        ModelGenerator.userRequest("Test", "User", "invalid-email", "qwerty");
 
-    // Invalid email
     mockMvc
         .perform(
             post("/api/users")
                 .header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    """
-                    {
-                        "email": "invalid-email",
-                        "password": "qwerty"
-                    }
-                    """))
+                .content(objectMapper.writeValueAsString(invalidEmailRequest)))
         .andExpect(status().isBadRequest());
 
-    // Password is too short
+    UserRequest shortPasswordRequest =
+        ModelGenerator.userRequest("Test", "User", ModelGenerator.email(), "ab");
+
     mockMvc
         .perform(
             post("/api/users")
                 .header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    """
-                    {
-                        "email": "valid@example.com",
-                        "password": "ab"
-                    }
-                    """))
+                .content(objectMapper.writeValueAsString(shortPasswordRequest)))
         .andExpect(status().isBadRequest());
   }
 
@@ -157,28 +145,24 @@ class UsersControllerTest {
 
   @Test
   void userCannotUpdateOrDeleteAnotherUser() throws Exception {
-    String ownerEmail = "owner-" + UUID.randomUUID() + "@example.com";
+    String ownerEmail = ModelGenerator.email();
     String ownerToken = jwtService.generateToken(ownerEmail);
 
-    Number id = new TestDataFactory(mockMvc).createUser(ownerEmail, ownerToken);
+    UserRequest ownerRequest = ModelGenerator.userRequest(ownerEmail);
+    Number id = factory.createUser(ownerRequest, ownerToken);
 
-    String anotherUserToken = jwtService.generateToken("another-user@example.com");
+    String anotherUserToken = jwtService.generateToken(ModelGenerator.email());
 
-    // Another user cannot update
+    UserUpdateRequest updateRequest = ModelGenerator.userUpdateRequest("Hacker", null, null, null);
+
     mockMvc
         .perform(
             put("/api/users/{id}", id.longValue())
                 .header("Authorization", "Bearer " + anotherUserToken)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    """
-                    {
-                        "firstName": "Hacker"
-                    }
-                    """))
+                .content(objectMapper.writeValueAsString(updateRequest)))
         .andExpect(status().isForbidden());
 
-    // Another user cannot delete
     mockMvc
         .perform(
             delete("/api/users/{id}", id.longValue())

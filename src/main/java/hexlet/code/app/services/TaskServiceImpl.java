@@ -15,9 +15,7 @@ import hexlet.code.app.repositories.TaskStatusRepository;
 import hexlet.code.app.repositories.UserRepository;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -133,23 +131,14 @@ public class TaskServiceImpl implements TaskService {
         .orElseThrow(() -> new ResourceNotFoundException("User not found"));
   }
 
-  private List<Label> findLabels(List<Long> ids) {
-    List<Label> labels = labelRepository.findAllById(ids);
+  private Set<Label> findLabels(List<Long> ids) {
+    Set<Long> uniqueIds = new HashSet<>(ids);
+    Set<Label> labels = new HashSet<>(labelRepository.findAllById(uniqueIds));
 
-    Map<Long, Label> labelsById =
-        labels.stream().collect(Collectors.toMap(Label::getId, Function.identity()));
+    if (labels.size() != uniqueIds.size()) {
+      throw new ResourceNotFoundException("Label not found");
+    }
 
-    return ids.stream()
-        .map(id -> {
-          Label label = labelsById.get(id);
-
-          if (label == null) {
-            throw new ResourceNotFoundException("Label not found");
-          }
-
-          return label;
-        })
-        .distinct()
-        .toList();
+    return labels;
   }
 }

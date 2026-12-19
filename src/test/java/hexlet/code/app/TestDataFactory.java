@@ -5,6 +5,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import hexlet.code.app.dto.LabelRequest;
+import hexlet.code.app.dto.TaskRequest;
+import hexlet.code.app.dto.UserRequest;
+import java.util.List;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -15,35 +18,38 @@ public class TestDataFactory {
   private final MockMvc mockMvc;
   private final ObjectMapper objectMapper;
 
-  public TestDataFactory(MockMvc mockMvc) {
+  public TestDataFactory(MockMvc mockMvc, ObjectMapper objectMapper) {
     this.mockMvc = mockMvc;
-    this.objectMapper = new ObjectMapper();
+    this.objectMapper = objectMapper;
   }
 
   public Number createUser(String email, String token) throws Exception {
+    return createUser(ModelGenerator.userRequest(email), token);
+  }
+
+  public Number createUser(UserRequest request, String token) throws Exception {
     MvcResult result =
         mockMvc
             .perform(
                 post("/api/users")
                     .header("Authorization", "Bearer " + token)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content(
-                        """
-                        {
-                            "email": "%s",
-                            "password": "password123"
-                        }
-                        """
-                            .formatted(email)))
+                    .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isCreated())
             .andReturn();
 
     return JsonPath.read(result.getResponse().getContentAsString(), "$.id");
   }
 
-  public Number createLabel(String token, String name) throws Exception {
-    LabelRequest request = new LabelRequest(name);
+  public Number createLabel(String token) throws Exception {
+    return createLabel(ModelGenerator.labelRequest(), token);
+  }
 
+  public Number createLabel(String token, String name) throws Exception {
+    return createLabel(ModelGenerator.labelRequest(name), token);
+  }
+
+  public Number createLabel(LabelRequest request, String token) throws Exception {
     MvcResult result =
         mockMvc
             .perform(
@@ -60,22 +66,21 @@ public class TestDataFactory {
   public Number createTask(
       String token, String title, String status, Number assigneeId, Number labelId)
       throws Exception {
+    TaskRequest request =
+        ModelGenerator.taskRequest(
+            title, status, assigneeId.longValue(), List.of(labelId.longValue()));
+
+    return createTask(request, token);
+  }
+
+  public Number createTask(TaskRequest request, String token) throws Exception {
     MvcResult result =
         mockMvc
             .perform(
                 post("/api/tasks")
                     .header("Authorization", "Bearer " + token)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content(
-                        """
-                        {
-                            "title": "%s",
-                            "status": "%s",
-                            "assignee_id": %d,
-                            "labels": [%d]
-                        }
-                        """
-                            .formatted(title, status, assigneeId.longValue(), labelId.longValue())))
+                    .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isCreated())
             .andReturn();
 

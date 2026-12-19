@@ -8,8 +8,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import hexlet.code.app.dto.TaskRequest;
+import hexlet.code.app.dto.TaskUpdateRequest;
 import hexlet.code.app.services.JwtService;
-import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,6 +19,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -26,19 +29,21 @@ class TasksControllerTest {
 
   @Autowired private JwtService jwtService;
 
+  @Autowired private ObjectMapper objectMapper;
+
+  private String token;
+
+  private TestDataFactory factory;
+
+  @BeforeEach
+  void setUp() {
+    token = jwtService.generateToken("test@example.com");
+    factory = new TestDataFactory(mockMvc, objectMapper);
+  }
+
   @Test
   void taskCrudLifecycle() throws Exception {
-    String token = jwtService.generateToken("test@example.com");
-
-    String requestBody =
-        """
-        {
-            "index": 12,
-            "title": "Test task",
-            "content": "Test content",
-            "status": "draft"
-        }
-        """;
+    TaskRequest request = ModelGenerator.taskRequest(12, "Test task", "Test content", "draft");
 
     MvcResult result =
         mockMvc
@@ -46,13 +51,13 @@ class TasksControllerTest {
                 post("/api/tasks")
                     .header("Authorization", "Bearer " + token)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content(requestBody))
+                    .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.id").exists())
             .andExpect(jsonPath("$.index").value(12))
-            .andExpect(jsonPath("$.title").value("Test task"))
-            .andExpect(jsonPath("$.content").value("Test content"))
-            .andExpect(jsonPath("$.status").value("draft"))
+            .andExpect(jsonPath("$.title").value(request.title()))
+            .andExpect(jsonPath("$.content").value(request.content()))
+            .andExpect(jsonPath("$.status").value(request.status()))
             .andExpect(jsonPath("$.createdAt").exists())
             .andReturn();
 
@@ -62,30 +67,25 @@ class TasksControllerTest {
         .perform(get("/api/tasks/{id}", id).header("Authorization", "Bearer " + token))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.id").value(id))
-        .andExpect(jsonPath("$.title").value("Test task"));
+        .andExpect(jsonPath("$.title").value(request.title()));
 
     mockMvc
         .perform(get("/api/tasks").header("Authorization", "Bearer " + token))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[?(@.id == " + id + ")]").exists());
 
-    String updateBody =
-        """
-        {
-            "title": "Updated task",
-            "content": "Updated content"
-        }
-        """;
+    TaskUpdateRequest updateRequest =
+        ModelGenerator.taskUpdateRequest("Updated task", "Updated content");
 
     mockMvc
         .perform(
             put("/api/tasks/{id}", id)
                 .header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(updateBody))
+                .content(objectMapper.writeValueAsString(updateRequest)))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.title").value("Updated task"))
-        .andExpect(jsonPath("$.content").value("Updated content"))
+        .andExpect(jsonPath("$.title").value(updateRequest.title()))
+        .andExpect(jsonPath("$.content").value(updateRequest.content()))
         .andExpect(jsonPath("$.status").value("draft"))
         .andExpect(jsonPath("$.index").value(12));
 
@@ -100,10 +100,7 @@ class TasksControllerTest {
 
   @Test
   void filteringTasksByAllParameters() throws Exception {
-    String token = jwtService.generateToken("test@example.com");
-    String marker = UUID.randomUUID().toString();
-
-    TestDataFactory factory = new TestDataFactory(mockMvc);
+    String marker = ModelGenerator.uniqueValue();
 
     Number firstUserId = factory.createUser("filter-first-" + marker + "@example.com", token);
     Number secondUserId = factory.createUser("filter-second-" + marker + "@example.com", token);
@@ -174,32 +171,25 @@ class TasksControllerTest {
 
   @Test
   void creatingTaskWithoutTokenReturnsUnauthorized() throws Exception {
+    TaskRequest request = ModelGenerator.taskRequest("draft");
+
     mockMvc
         .perform(
             post("/api/tasks")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    """
-                    {
-                        "title": "Test task",
-                        "status": "draft"
-                    }
-                    """))
+                .content(objectMapper.writeValueAsString(request)))
         .andExpect(status().isUnauthorized());
   }
 
   @Test
   void updatingTaskWithoutTokenReturnsUnauthorized() throws Exception {
+    TaskUpdateRequest request = ModelGenerator.taskUpdateRequest();
+
     mockMvc
         .perform(
             put("/api/tasks/1")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    """
-                    {
-                        "title": "Updated task"
-                    }
-                    """))
+                .content(objectMapper.writeValueAsString(request)))
         .andExpect(status().isUnauthorized());
   }
 
@@ -210,19 +200,14 @@ class TasksControllerTest {
 
   @Test
   void creatingTaskWithoutTitleReturnsBadRequest() throws Exception {
-    String token = jwtService.generateToken("test@example.com");
+    TaskRequest request = ModelGenerator.taskRequestWithoutTitle();
 
     mockMvc
         .perform(
             post("/api/tasks")
                 .header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    """
-                    {
-                        "status": "draft"
-                    }
-                    """))
+                .content(objectMapper.writeValueAsString(request)))
         .andExpect(status().isBadRequest());
   }
 }
