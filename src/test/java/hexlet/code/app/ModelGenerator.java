@@ -12,6 +12,7 @@ import hexlet.code.app.dto.UserUpdateRequest;
 import hexlet.code.app.models.User;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 public final class ModelGenerator {
 
@@ -96,13 +97,22 @@ public final class ModelGenerator {
     return new TaskStatusUpdateRequest("Updated status " + uniqueValue(), null);
   }
 
+  public static TaskRequest taskRequest() {
+    return taskRequest("draft");
+  }
+
   public static TaskRequest taskRequest(String status) {
-    return new TaskRequest(null, "Task " + uniqueValue(), "Test content", status, null, null);
+    String value = uniqueValue();
+    Integer index = ThreadLocalRandom.current().nextInt(1, 1_000_000);
+
+    return new TaskRequest(index, "Task " + value, "Task content " + value, status, null, null);
   }
 
   public static TaskRequest taskRequest(String status, Long assigneeId, List<Long> labels) {
+    String value = uniqueValue();
+
     return new TaskRequest(
-        null, "Task " + uniqueValue(), "Test content", status, assigneeId, labels);
+        null, "Task " + value, "Task content " + value, status, assigneeId, labels);
   }
 
   public static TaskRequest taskRequest(
@@ -120,8 +130,10 @@ public final class ModelGenerator {
   }
 
   public static TaskUpdateRequest taskUpdateRequest() {
+    String value = uniqueValue();
+
     return new TaskUpdateRequest(
-        "Updated task " + uniqueValue(), "Updated content", null, null, null, null);
+        "Updated task " + value, "Updated content " + value, null, null, null, null);
   }
 
   public static TaskUpdateRequest taskUpdateRequest(String title, String content) {

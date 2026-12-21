@@ -32,12 +32,13 @@ public class TaskServiceImpl implements TaskService {
       TaskRepository taskRepository,
       TaskStatusRepository taskStatusRepository,
       UserRepository userRepository,
-      LabelRepository labelRepository) {
+      LabelRepository labelRepository,
+      TaskMapper taskMapper) {
     this.taskRepository = taskRepository;
     this.taskStatusRepository = taskStatusRepository;
     this.userRepository = userRepository;
     this.labelRepository = labelRepository;
-    this.taskMapper = new TaskMapper();
+    this.taskMapper = taskMapper;
   }
 
   @Override

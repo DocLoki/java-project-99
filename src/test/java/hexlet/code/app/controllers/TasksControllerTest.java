@@ -43,7 +43,7 @@ class TasksControllerTest {
 
   @Test
   void taskCrudLifecycle() throws Exception {
-    TaskRequest request = ModelGenerator.taskRequest(12, "Test task", "Test content", "draft");
+    TaskRequest request = ModelGenerator.taskRequest();
 
     MvcResult result =
         mockMvc
@@ -54,7 +54,7 @@ class TasksControllerTest {
                     .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.id").exists())
-            .andExpect(jsonPath("$.index").value(12))
+            .andExpect(jsonPath("$.index").value(request.index()))
             .andExpect(jsonPath("$.title").value(request.title()))
             .andExpect(jsonPath("$.content").value(request.content()))
             .andExpect(jsonPath("$.status").value(request.status()))
@@ -74,8 +74,7 @@ class TasksControllerTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[?(@.id == " + id + ")]").exists());
 
-    TaskUpdateRequest updateRequest =
-        ModelGenerator.taskUpdateRequest("Updated task", "Updated content");
+    TaskUpdateRequest updateRequest = ModelGenerator.taskUpdateRequest();
 
     mockMvc
         .perform(
@@ -86,8 +85,8 @@ class TasksControllerTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.title").value(updateRequest.title()))
         .andExpect(jsonPath("$.content").value(updateRequest.content()))
-        .andExpect(jsonPath("$.status").value("draft"))
-        .andExpect(jsonPath("$.index").value(12));
+        .andExpect(jsonPath("$.status").value(request.status()))
+        .andExpect(jsonPath("$.index").value(request.index()));
 
     mockMvc
         .perform(delete("/api/tasks/{id}", id).header("Authorization", "Bearer " + token))
@@ -100,29 +99,26 @@ class TasksControllerTest {
 
   @Test
   void filteringTasksByAllParameters() throws Exception {
-    String marker = ModelGenerator.uniqueValue();
+    Number firstUserId = factory.createGeneratedUser(token);
+    Number secondUserId = factory.createGeneratedUser(token);
 
-    Number firstUserId = factory.createUser("filter-first-" + marker + "@example.com", token);
-    Number secondUserId = factory.createUser("filter-second-" + marker + "@example.com", token);
+    Number firstLabelId = factory.createLabel(token);
+    Number secondLabelId = factory.createLabel(token);
 
-    Number firstLabelId = factory.createLabel(token, "feature-" + marker);
-    Number secondLabelId = factory.createLabel(token, "bug-" + marker);
+    TestDataFactory.TaskFixture firstTask =
+        factory.createGeneratedTask(token, "draft", firstUserId, firstLabelId);
 
-    Number firstTaskId =
-        factory.createTask(token, "Create report " + marker, "draft", firstUserId, firstLabelId);
-
-    Number secondTaskId =
-        factory.createTask(
-            token, "Fix report " + marker, "to_be_fixed", secondUserId, secondLabelId);
+    TestDataFactory.TaskFixture secondTask =
+        factory.createGeneratedTask(token, "to_be_fixed", secondUserId, secondLabelId);
 
     mockMvc
         .perform(
             get("/api/tasks")
                 .header("Authorization", "Bearer " + token)
-                .param("titleCont", "Create report " + marker))
+                .param("titleCont", firstTask.title()))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$[?(@.id == " + firstTaskId + ")]").exists())
-        .andExpect(jsonPath("$[?(@.id == " + secondTaskId + ")]").doesNotExist());
+        .andExpect(jsonPath("$[?(@.id == " + firstTask.id() + ")]").exists())
+        .andExpect(jsonPath("$[?(@.id == " + secondTask.id() + ")]").doesNotExist());
 
     mockMvc
         .perform(
@@ -130,8 +126,8 @@ class TasksControllerTest {
                 .header("Authorization", "Bearer " + token)
                 .param("assigneeId", firstUserId.toString()))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$[?(@.id == " + firstTaskId + ")]").exists())
-        .andExpect(jsonPath("$[?(@.id == " + secondTaskId + ")]").doesNotExist());
+        .andExpect(jsonPath("$[?(@.id == " + firstTask.id() + ")]").exists())
+        .andExpect(jsonPath("$[?(@.id == " + secondTask.id() + ")]").doesNotExist());
 
     mockMvc
         .perform(
@@ -139,8 +135,8 @@ class TasksControllerTest {
                 .header("Authorization", "Bearer " + token)
                 .param("status", "to_be_fixed"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$[?(@.id == " + secondTaskId + ")]").exists())
-        .andExpect(jsonPath("$[?(@.id == " + firstTaskId + ")]").doesNotExist());
+        .andExpect(jsonPath("$[?(@.id == " + secondTask.id() + ")]").exists())
+        .andExpect(jsonPath("$[?(@.id == " + firstTask.id() + ")]").doesNotExist());
 
     mockMvc
         .perform(
@@ -148,20 +144,20 @@ class TasksControllerTest {
                 .header("Authorization", "Bearer " + token)
                 .param("labelId", firstLabelId.toString()))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$[?(@.id == " + firstTaskId + ")]").exists())
-        .andExpect(jsonPath("$[?(@.id == " + secondTaskId + ")]").doesNotExist());
+        .andExpect(jsonPath("$[?(@.id == " + firstTask.id() + ")]").exists())
+        .andExpect(jsonPath("$[?(@.id == " + secondTask.id() + ")]").doesNotExist());
 
     mockMvc
         .perform(
             get("/api/tasks")
                 .header("Authorization", "Bearer " + token)
-                .param("titleCont", "Create report " + marker)
+                .param("titleCont", firstTask.title())
                 .param("assigneeId", firstUserId.toString())
                 .param("status", "draft")
                 .param("labelId", firstLabelId.toString()))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$[?(@.id == " + firstTaskId + ")]").exists())
-        .andExpect(jsonPath("$[?(@.id == " + secondTaskId + ")]").doesNotExist());
+        .andExpect(jsonPath("$[?(@.id == " + firstTask.id() + ")]").exists())
+        .andExpect(jsonPath("$[?(@.id == " + secondTask.id() + ")]").doesNotExist());
   }
 
   @Test
@@ -171,7 +167,7 @@ class TasksControllerTest {
 
   @Test
   void creatingTaskWithoutTokenReturnsUnauthorized() throws Exception {
-    TaskRequest request = ModelGenerator.taskRequest("draft");
+    TaskRequest request = ModelGenerator.taskRequest();
 
     mockMvc
         .perform(

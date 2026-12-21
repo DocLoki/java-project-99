@@ -17,9 +17,9 @@ public class LabelServiceImpl implements LabelService {
   private final LabelRepository labelRepository;
   private final LabelMapper labelMapper;
 
-  public LabelServiceImpl(LabelRepository labelRepository) {
+  public LabelServiceImpl(LabelRepository labelRepository, LabelMapper labelMapper) {
     this.labelRepository = labelRepository;
-    this.labelMapper = new LabelMapper();
+    this.labelMapper = labelMapper;
   }
 
   @Override

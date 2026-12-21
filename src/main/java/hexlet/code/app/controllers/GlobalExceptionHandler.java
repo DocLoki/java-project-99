@@ -5,8 +5,7 @@ import hexlet.code.app.exceptions.ResourceNotFoundException;
 import hexlet.code.app.exceptions.UnauthorizedException;
 import io.sentry.Sentry;
 import jakarta.servlet.http.HttpServletRequest;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -17,10 +16,9 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-
-  private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
   @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})
   public ResponseEntity<String> handleInvalidRequest(
@@ -69,7 +67,7 @@ public class GlobalExceptionHandler {
 
   @ExceptionHandler(Exception.class)
   public ResponseEntity<String> handleUnexpectedException(Exception exception) {
-    logger.error("Unexpected application error", exception);
+    log.error("Unexpected application error", exception);
     Sentry.captureException(exception);
 
     return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)

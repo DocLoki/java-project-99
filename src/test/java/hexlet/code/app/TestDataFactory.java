@@ -23,6 +23,10 @@ public class TestDataFactory {
     this.objectMapper = objectMapper;
   }
 
+  public Number createGeneratedUser(String token) throws Exception {
+    return createUser(ModelGenerator.userRequest(), token);
+  }
+
   public Number createUser(String email, String token) throws Exception {
     return createUser(ModelGenerator.userRequest(email), token);
   }
@@ -63,9 +67,21 @@ public class TestDataFactory {
     return JsonPath.read(result.getResponse().getContentAsString(), "$.id");
   }
 
+  public TaskFixture createGeneratedTask(
+      String token, String status, Number assigneeId, Number labelId) throws Exception {
+
+    TaskRequest request =
+        ModelGenerator.taskRequest(status, assigneeId.longValue(), List.of(labelId.longValue()));
+
+    Number id = createTask(request, token);
+
+    return new TaskFixture(id, request.title());
+  }
+
   public Number createTask(
       String token, String title, String status, Number assigneeId, Number labelId)
       throws Exception {
+
     TaskRequest request =
         ModelGenerator.taskRequest(
             title, status, assigneeId.longValue(), List.of(labelId.longValue()));
@@ -86,4 +102,6 @@ public class TestDataFactory {
 
     return JsonPath.read(result.getResponse().getContentAsString(), "$.id");
   }
+
+  public record TaskFixture(Number id, String title) {}
 }
