@@ -70,9 +70,15 @@ public class TaskServiceImpl implements TaskService {
   @Override
   @Transactional(readOnly = true)
   public List<TaskResponse> getAll(String titleCont, Long assigneeId, String status, Long labelId) {
-    return taskRepository.findByFilters(titleCont, assigneeId, status, labelId).stream()
-        .map(taskMapper::toResponse)
-        .toList();
+    List<Task> tasks;
+
+    if (titleCont == null || titleCont.isBlank()) {
+      tasks = taskRepository.findByFiltersWithoutTitle(assigneeId, status, labelId);
+    } else {
+      tasks = taskRepository.findByFilters(titleCont, assigneeId, status, labelId);
+    }
+
+    return tasks.stream().map(taskMapper::toResponse).toList();
   }
 
   @Override

@@ -24,13 +24,29 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
       LEFT JOIN FETCH t.taskStatus
       LEFT JOIN FETCH t.labels
       LEFT JOIN t.labels l
-      WHERE (:titleCont IS NULL OR LOWER(t.name) LIKE LOWER(CONCAT('%', :titleCont, '%')))
+      WHERE LOWER(t.name) LIKE LOWER(CONCAT('%', :titleCont, '%'))
         AND (:assigneeId IS NULL OR t.assignee.id = :assigneeId)
         AND (:status IS NULL OR t.taskStatus.slug = :status)
         AND (:labelId IS NULL OR l.id = :labelId)
       """)
   List<Task> findByFilters(
       @Param("titleCont") String titleCont,
+      @Param("assigneeId") Long assigneeId,
+      @Param("status") String status,
+      @Param("labelId") Long labelId);
+
+  @Query(
+      """
+      SELECT DISTINCT t FROM Task t
+      LEFT JOIN FETCH t.assignee
+      LEFT JOIN FETCH t.taskStatus
+      LEFT JOIN FETCH t.labels
+      LEFT JOIN t.labels l
+      WHERE (:assigneeId IS NULL OR t.assignee.id = :assigneeId)
+        AND (:status IS NULL OR t.taskStatus.slug = :status)
+        AND (:labelId IS NULL OR l.id = :labelId)
+      """)
+  List<Task> findByFiltersWithoutTitle(
       @Param("assigneeId") Long assigneeId,
       @Param("status") String status,
       @Param("labelId") Long labelId);
